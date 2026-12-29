@@ -2,9 +2,12 @@ import fs from 'node:fs';
 import matter from 'gray-matter';
 import {marked} from 'marked';
 const SITE='https://matheusdomarketing.com.br';
-const SKIP=['node_modules','dist','content','build.mjs','package.json','package-lock.json','.git','.gitignore','.pages.yml'];
+const SKIP=['node_modules','dist','content','build.mjs','package.json','package-lock.json','.git','.gitignore','.pages.yml','wrangler.jsonc'];
 fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist');
 for(const f of fs.readdirSync('.'))if(!SKIP.includes(f))fs.cpSync(f,'dist/'+f,{recursive:true});
+
+// imagens enviadas soltas: img__capas__foto.jpg vira img/capas/foto.jpg
+for(const f of fs.readdirSync('.'))if(f.startsWith('img__')){fs.cpSync(f,'dist/'+f.replaceAll('__','/'));fs.rmSync('dist/'+f);}
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const slug=s=>s.replace(/\.md$/,'').replace(/^\d{4}-\d\d-\d\d-/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
