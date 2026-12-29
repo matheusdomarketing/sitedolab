@@ -1,0 +1,49 @@
+import fs from 'node:fs';
+import matter from 'gray-matter';
+import {marked} from 'marked';
+const SITE='https://matheusdomarketing.com.br';
+const SKIP=['node_modules','dist','content','build.mjs','package.json','package-lock.json','.git','.gitignore','.pages.yml'];
+fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist');
+for(const f of fs.readdirSync('.'))if(!SKIP.includes(f))fs.cpSync(f,'dist/'+f,{recursive:true});
+
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slug=s=>s.replace(/\.md$/,'').replace(/^\d{4}-\d\d-\d\d-/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const src=p=>p?'/'+String(p).replace(/^\//,''):'';
+const load=dir=>!fs.existsSync('content/'+dir)?[]:fs.readdirSync('content/'+dir).filter(f=>f.endsWith('.md')).map(f=>{
+  const {data,content}=matter(fs.readFileSync(`content/${dir}/${f}`,'utf8'));
+  return {...data,body:content,url:`/${dir}/${slug(f)}`,time:+new Date(data.date||0)};
+}).sort((a,b)=>b.time-a.time);
+const capa=(p,i)=>`<div class="capa c${i%3}${p.cover?' foto':''}"><small>${esc(p.category)}</small><b>${esc(p.title)}</b>${p.cover?`<img src="${esc(src(p.cover))}" alt="">`:''}</div>`;
+const card=(p,i)=>`<a class="card" href="${p.url}">${capa(p,i)}<div class="t"><h3>${esc(p.summary)}</h3></div></a>`;
+
+const shell=fs.readFileSync('blog-de-marketing.html','utf8');
+function page(p){
+  const fotos=(p.photos||[]).map(f=>`<img src="${esc(src(f))}" alt="${esc(p.title)}">`).join('');
+  const top=p.cover?`<img src="${esc(src(p.cover))}" alt="${esc(p.title)}">`:'';
+  let h=shell.replace(/<main>[\s\S]*<\/main>/,()=>`<main><section><div class="w artigo"><p>${esc(p.category)}</p><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>${top}${marked.parse(p.body)}${fotos}</div></section></main>`)
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
+    .replace(/<title>.*?<\/title>/,()=>`<title>${esc(p.title)} | LAB</title>`)
+    .replace(/(name="description" content=")[^"]*/,(_,a)=>a+esc(p.summary))
+    .replace(/(property="og:title" content=")[^"]*/,(_,a)=>a+esc(p.title))
+    .replace(/(property="og:description" content=")[^"]*/,(_,a)=>a+esc(p.summary))
+    .replace(/(rel="canonical" href="|property="og:url" content=")[^"]*/g,(_,a)=>a+SITE+p.url)
+    .replace(/(href|src)="(?!https?:|mailto:|tel:|data:|#|\/)/g,'$1="/');
+  fs.mkdirSync('dist'+p.url.slice(0,p.url.lastIndexOf('/')),{recursive:true});
+  fs.writeFileSync('dist'+p.url+'.html',h);
+}
+const posts=load('blog'),cases=load('cases');
+[...posts,...cases].forEach(page);
+
+const edit=(f,fn)=>fs.writeFileSync('dist/'+f,fn(fs.readFileSync('dist/'+f,'utf8')));
+if(posts.length)edit('blog-de-marketing.html',h=>{
+  const [d,...rest]=posts;
+  return h.replace(/<article class="destaque">[\s\S]*?<\/article>/,()=>`<a class="destaque" href="${d.url}">${capa(d,0)}<div><h2>${esc(d.title)}</h2><p>${esc(d.summary)}</p></div></a>`)
+    .replace(/<div class="posts">[\s\S]*?(?=\r?\n<\/div><\/div><\/section>)/,()=>`<div class="posts">${rest.map((p,i)=>card(p,i+1)).join('')}</div>`);
+});
+if(cases.length)edit('cases-de-marketing-e-branding.html',h=>h.replace('<div class="cards">',()=>'<div class="cards">'+cases.map(card).join('')));
+
+// Cloudflare Pages serve os endereços sem .html
+const clean=h=>h.replace(/(https:\/\/matheusdomarketing\.com\.br\/[\w\/-]+)\.html/g,'$1');
+for(const f of fs.readdirSync('dist',{recursive:true}))if(f.endsWith('.html'))edit(f,clean);
+edit('sitemap.xml',x=>clean(x).replace('</urlset>',[...posts,...cases].map(p=>`<url><loc>${SITE}${p.url}</loc></url>`).join('')+'</urlset>'));
+console.log(`${posts.length} textos, ${cases.length} cases`);

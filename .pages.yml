@@ -1,0 +1,21 @@
+media:
+  input: img/uploads
+  output: /img/uploads
+content:
+  - name: blog
+    label: Textos do blog
+    type: collection
+    path: content/blog
+    fields: &base
+      - {name: title, label: Título, type: string, required: true}
+      - {name: date, label: Data, type: date, required: true}
+      - {name: category, label: Categoria, type: string, required: true}
+      - {name: summary, label: Resumo (aparece no Google), type: string, required: true}
+      - {name: cover, label: Foto de capa, type: image}
+      - {name: photos, label: Outras fotos, type: image, list: true}
+      - {name: body, label: Texto, type: rich-text}
+  - name: cases
+    label: Cases do portfólio
+    type: collection
+    path: content/cases
+    fields: *base
