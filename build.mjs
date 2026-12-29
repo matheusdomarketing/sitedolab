@@ -16,16 +16,16 @@ const load=dir=>!fs.existsSync('content/'+dir)?[]:fs.readdirSync('content/'+dir)
   const {data,content}=matter(fs.readFileSync(`content/${dir}/${f}`,'utf8'));
   return {...data,body:content,url:`/${dir}/${slug(f)}`,time:+new Date(data.date||0)};
 }).sort((a,b)=>b.time-a.time);
-const capa=(p,i)=>`<div class="capa c${i%3}${p.cover?' foto':''}"><small>${esc(p.category)}</small><b>${esc(p.title)}</b>${p.cover?`<img src="${esc(src(p.cover))}" alt="">`:''}</div>`;
+const capa=(p,i)=>`<div class="capa c${i%3}${p.cover?' foto':''}"><small>${esc(p.category)}</small><b>${esc(p.title)}</b>${p.cover?`<img src="${esc(src(p.cover))}" alt="" style="object-position:${esc(p.focus||'center')}">`:''}</div>`;
 const card=(p,i)=>`<a class="card" href="${p.url}">${capa(p,i)}<div class="t"><h3>${esc(p.summary)}</h3></div></a>`;
 
 const shell=fs.readFileSync('blog-de-marketing.html','utf8');
 function page(p){
   const fotos=(p.photos||[]).map(f=>`<img src="${esc(src(f))}" alt="${esc(p.title)}">`).join('');
-  const top=p.cover?`<img src="${esc(src(p.cover))}" alt="${esc(p.title)}">`:'';
-  let h=shell.replace(/<main>[\s\S]*<\/main>/,()=>`<main><section><div class="w artigo"><p>${esc(p.category)}</p><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>${top}${marked.parse(p.body)}${fotos}</div></section></main>`)
+  const top=p.cover?`<img class="topo" style="object-position:${esc(p.focus||'center')}" src="${esc(src(p.cover))}" alt="${esc(p.title)}">`:'';
+  let h=shell.replace(/<main>[\s\S]*<\/main>/,()=>`<main><section><div class="w artigo"><p>${esc(p.category)}</p><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>${top}${p.url.startsWith('/cases/')&&fotos?`<div class="fotos-caso">${fotos}</div>${marked.parse(p.body)}`:marked.parse(p.body)+fotos}</div></section></main>`)
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
-    .replace(/<title>.*?<\/title>/,()=>`<title>${esc(p.title)} | LAB</title>`)
+    .replace(/<title>.*?<\/title>/,()=>`<title>${esc(p.seo_title||p.title+' | LAB')}</title>`)
     .replace(/(name="description" content=")[^"]*/,(_,a)=>a+esc(p.summary))
     .replace(/(property="og:title" content=")[^"]*/,(_,a)=>a+esc(p.title))
     .replace(/(property="og:description" content=")[^"]*/,(_,a)=>a+esc(p.summary))

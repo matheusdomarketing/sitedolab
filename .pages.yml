@@ -11,6 +11,7 @@ content:
       - {name: date, label: Data, type: date, required: true}
       - {name: category, label: Categoria, type: string, required: true}
       - {name: summary, label: Resumo (aparece no Google), type: string, required: true}
+      - {name: seo_title, label: Título para o Google (opcional), type: string}
       - {name: cover, label: Foto de capa, type: image}
       - {name: photos, label: Outras fotos, type: image, list: true}
       - {name: body, label: Texto, type: rich-text}
