@@ -10,9 +10,9 @@ for(const f of fs.readdirSync('.'))if(!SKIP.includes(f))fs.cpSync(f,'dist/'+f,{r
 for(const f of fs.readdirSync('.'))if(f.startsWith('img__')){fs.cpSync(f,'dist/'+f.replaceAll('__','/'));fs.rmSync('dist/'+f);}
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const slug=s=>s.replace(/\.md$/,'').replace(/^\d{4}-\d\d-\d\d-/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const slug=s=>s.split(/[\/]/).pop().replace(/\.md$/,'').replace(/^\d{4}-\d\d-\d\d-/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const src=p=>p?'/'+String(p).replace(/^\//,''):'';
-const load=dir=>!fs.existsSync('content/'+dir)?[]:fs.readdirSync('content/'+dir).filter(f=>f.endsWith('.md')).map(f=>{
+const load=dir=>!fs.existsSync('content/'+dir)?[]:fs.readdirSync('content/'+dir,{recursive:true}).filter(f=>f.endsWith('.md')).map(f=>{
   const {data,content}=matter(fs.readFileSync(`content/${dir}/${f}`,'utf8'));
   return {...data,body:content,url:`/${dir}/${slug(f)}`,time:+new Date(data.date||0)};
 }).sort((a,b)=>b.time-a.time);
