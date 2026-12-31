@@ -9,6 +9,7 @@ content:
     fields: &base
       - {name: title, label: Título, type: string, required: true}
       - {name: date, label: Data, type: date, required: true}
+      - {name: author, label: Autor (vazio = Matheus Ferreira), type: string}
       - {name: category, label: Categoria, type: string, required: true}
       - {name: summary, label: Resumo (aparece no Google), type: string, required: true}
       - {name: seo_title, label: Título para o Google (opcional), type: string}

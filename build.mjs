@@ -20,10 +20,14 @@ const capa=(p,i)=>`<div class="capa c${i%3}${p.cover?' foto':''}"><small>${esc(p
 const card=(p,i)=>`<a class="card" href="${p.url}">${capa(p,i)}<div class="t"><h3>${esc(p.summary)}</h3></div></a>`;
 
 const shell=fs.readFileSync('blog-de-marketing.html','utf8');
+const extra=p=>!p.url.startsWith('/blog/')?['','']:[
+ `<p class="autor">Por ${esc(p.author||'Matheus Ferreira')}${p.time?' · '+new Date(p.time).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):''}</p>`,
+ `<div class="share"><strong>Compartilhe</strong><div><a data-s="https://wa.me/?text=">WhatsApp</a><a data-s="https://www.linkedin.com/sharing/share-offsite/?url=">LinkedIn</a><a data-s="https://www.facebook.com/sharer/sharer.php?u=">Facebook</a><button type="button">Copiar link</button></div></div><script>document.querySelectorAll('.share').forEach(d=>{const u=location.href.split('#')[0];d.querySelectorAll('a').forEach(a=>{a.href=a.dataset.s+encodeURIComponent(u);a.target='_blank';a.rel='noopener'});const c=d.querySelector('button');c.onclick=()=>navigator.clipboard.writeText(u).then(()=>c.textContent='Link copiado!',()=>prompt('Copie o link:',u))})</script>`];
 function page(p){
+  const [autor,share]=extra(p);
   const fotos=(p.photos||[]).map(f=>`<img src="${esc(src(f))}" alt="${esc(p.title)}">`).join('');
   const top=p.cover?`<img class="topo" style="object-position:${esc(p.focus||'center')}" src="${esc(src(p.cover))}" alt="${esc(p.title)}">`:'';
-  let h=shell.replace(/<main>[\s\S]*<\/main>/,()=>`<main><section><div class="w artigo"><p>${esc(p.category)}</p><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>${top}${p.url.startsWith('/cases/')&&fotos?`<div class="fotos-caso">${fotos}</div>${marked.parse(p.body)}`:marked.parse(p.body)+fotos}</div></section></main>`)
+  let h=shell.replace(/<main>[\s\S]*<\/main>/,()=>`<main><section><div class="w artigo"><p>${esc(p.category)}</p><h1>${esc(p.title)}</h1>${autor}<p>${esc(p.summary)}</p>${top}${p.url.startsWith('/cases/')&&fotos?`<div class="fotos-caso">${fotos}</div>${marked.parse(p.body)}`:marked.parse(p.body)+fotos}${share}</div></section></main>`)
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
     .replace(/<title>.*?<\/title>/,()=>`<title>${esc(p.seo_title||p.title+' | LAB')}</title>`)
     .replace(/(name="description" content=")[^"]*/,(_,a)=>a+esc(p.summary))
